@@ -51,3 +51,30 @@ test("empty registration form returns 400 without fetching from the database", a
   assert.equal(response.status, 400);
   assert.equal(find.mock.callCount(), 0);
 });
+
+test("login issues a cookie only after successful asynchronous password verification", async (t) => {
+  const user = {
+    _id: "example-user-id", id: "example-user-id", email: "example@example.test",
+    username: "example", comparePassword: async () => true,
+  };
+  t.mock.method(User, "findOne", () => ({ select: async () => user }));
+  const response = await authPost(t, "login", {
+    email: user.email, password: "test-password",
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).name, user.username);
+  const cookie = response.headers.get("set-cookie");
+  assert.match(cookie, /^token=.+;.*HttpOnly/);
+});
+
+test("login returns 401 and sets no cookie when verification fails", async (t) => {
+  t.mock.method(User, "findOne", () => ({
+    select: async () => ({ comparePassword: async () => false }),
+  }));
+  const response = await authPost(t, "login", {
+    email: "example@example.test", password: "different",
+  });
+  assert.equal(response.status, 401);
+  assert.equal(response.headers.get("set-cookie"), null);
+  assert.equal((await response.json()).message, "Email or password is invalid");
+});
