@@ -4,7 +4,10 @@ const jwt = require("jsonwebtoken");
 // user register controller
 async function register(req, res) {
   try {
-    const { username, email, password } = req.body;
+    const { username, email, password } = req.body ?? {};
+    if (![username, email, password].every((value) => typeof value === "string" && value.trim())) {
+      return res.status(400).json({ message: "Username, email and password are required" });
+    }
     const isExistingUser = await userModel.findOne({ email });
 
     if (isExistingUser) {
@@ -16,15 +19,13 @@ async function register(req, res) {
       { userId: user._id },
       process.env.JWT_SECRET,
       { expiresIn: "3d" },
-
-      res.cookie("token", token, {
-        httpOnly: true,
-
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-        maxAge: 3 * 24 * 60 * 60 * 1000, // 3 days
-      }),
     );
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      maxAge: 3 * 24 * 60 * 60 * 1000,
+    });
 
     return res.status(201).json({
       message: "User registered successfully",
@@ -36,10 +37,13 @@ async function register(req, res) {
       token,
     });
   } catch (error) {
-    return res.status(500).json({
-      message: "Something went wrong",
-      error: error.message,
-    });
+    if (error.code === 11000) {
+      return res.status(422).json({ message: "User already exists" });
+    }
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: "Invalid registration details" });
+    }
+    return res.status(500).json({ message: "Something went wrong" });
   }
 }
 
