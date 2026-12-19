@@ -21,6 +21,7 @@ MongoDB connects.
 
 | Endpoint | Input or effect |
 | --- | --- |
+| `GET /api/health` | Non-cacheable process liveness; does not probe MongoDB |
 | `POST /api/auth/register` | JSON with `username`, `email`, `password`; creates an account and sets the token cookie |
 | `POST /api/auth/login` | JSON with `email`, `password`; verifies credentials and sets the token cookie |
 | `POST /api/auth/logout` | Clears the browser's token cookie; it does not revoke a previously issued JWT |

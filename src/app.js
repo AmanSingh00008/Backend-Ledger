@@ -3,6 +3,9 @@ const cookieParser = require("cookie-parser");
 
 const authRouter = require("./routes/auth.routes.js");
 const app = express();
+app.get("/api/health", (_req, res) => {
+  res.set("Cache-Control", "no-store").json({ status: "ok" });
+});
 app.use(express.json());
 app.use(cookieParser());
 app.use("/api/auth", authRouter);

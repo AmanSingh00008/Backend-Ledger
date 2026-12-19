@@ -78,3 +78,13 @@ test("login returns 401 and sets no cookie when verification fails", async (t) =
   assert.equal(response.headers.get("set-cookie"), null);
   assert.equal((await response.json()).message, "Email or password is invalid");
 });
+
+test("liveness responds without database access and is not cached", async (t) => {
+  const server = app.listen(0, "127.0.0.1");
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  await once(server, "listening");
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/health`);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await response.json(), { status: "ok" });
+});
