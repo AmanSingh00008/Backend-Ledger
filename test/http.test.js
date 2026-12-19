@@ -88,3 +88,9 @@ test("liveness responds without database access and is not cached", async (t) =>
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.deepEqual(await response.json(), { status: "ok" });
 });
+
+test("unknown API paths give a JSON 404", async (t) => {
+  const response = await authPost(t, "not-a-route", {});
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { message: "Route not found" });
+});
