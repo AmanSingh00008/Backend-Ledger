@@ -14,4 +14,15 @@ app.use((_req, res) => {
   res.status(404).json({ message: "Route not found" });
 });
 
+app.use((error, _req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error.type === "entity.parse.failed") {
+    return res.status(400).json({ message: "Request body is not valid JSON" });
+  }
+  if (error.type === "entity.too.large") {
+    return res.status(413).json({ message: "Request body is too large" });
+  }
+  return next(error);
+});
+
 module.exports = app;

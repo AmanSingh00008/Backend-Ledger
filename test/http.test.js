@@ -25,7 +25,7 @@ async function authPost(t, path, body) {
   return fetch(`http://127.0.0.1:${server.address().port}/api/auth/${path}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
+    body: typeof body === "string" ? body : JSON.stringify(body),
   });
 }
 
@@ -93,4 +93,13 @@ test("unknown API paths give a JSON 404", async (t) => {
   const response = await authPost(t, "not-a-route", {});
   assert.equal(response.status, 404);
   assert.deepEqual(await response.json(), { message: "Route not found" });
+});
+
+test("malformed and oversized JSON get actionable parser responses", async (t) => {
+  const bad = await authPost(t, "register", "{");
+  assert.equal(bad.status, 400);
+  assert.deepEqual(await bad.json(), { message: "Request body is not valid JSON" });
+  const large = await authPost(t, "register", { padding: "x".repeat(110_000) });
+  assert.equal(large.status, 413);
+  assert.deepEqual(await large.json(), { message: "Request body is too large" });
 });
