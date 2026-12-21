@@ -13,6 +13,10 @@ app.get("/api/ready", (_req, res) => {
     .status(connected ? 200 : 503)
     .json({ status: connected ? "ready" : "not_ready" });
 });
+app.all(["/api/health", "/api/ready"], (_req, res) => {
+  res.set({ Allow: "GET, HEAD", "Cache-Control": "no-store" })
+    .status(405).json({ message: "Method not allowed" });
+});
 app.use(express.json());
 app.use(cookieParser());
 app.use("/api/auth", authRouter);

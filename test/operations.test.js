@@ -25,3 +25,13 @@ test("readiness returns 200 when the MongoDB connection is established", async (
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { status: "ready" });
 });
+
+test("probe endpoints support HEAD and reject unsupported methods with Allow", async (t) => {
+  const head = await call(t, "/api/health", { method: "HEAD" });
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), "");
+  const post = await call(t, "/api/ready", { method: "POST" });
+  assert.equal(post.status, 405);
+  assert.equal(post.headers.get("allow"), "GET, HEAD");
+  assert.deepEqual(await post.json(), { message: "Method not allowed" });
+});
