@@ -33,6 +33,9 @@ app.use((error, _req, res, next) => {
   if (error.type === "entity.too.large") {
     return res.status(413).json({ message: "Request body is too large" });
   }
+  if (error.type === "encoding.unsupported" || error.type === "charset.unsupported") {
+    return res.status(415).json({ message: "Unsupported request body encoding or charset" });
+  }
   return next(error);
 });
 

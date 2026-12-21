@@ -35,3 +35,13 @@ test("probe endpoints support HEAD and reject unsupported methods with Allow", a
   assert.equal(post.headers.get("allow"), "GET, HEAD");
   assert.deepEqual(await post.json(), { message: "Method not allowed" });
 });
+
+test("unsupported JSON body encoding is reported as a JSON 415", async (t) => {
+  const response = await call(t, "/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json", "content-encoding": "unsupported" },
+    body: "{}",
+  });
+  assert.equal(response.status, 415);
+  assert.deepEqual(await response.json(), { message: "Unsupported request body encoding or charset" });
+});
