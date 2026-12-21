@@ -22,9 +22,25 @@ MongoDB connects.
 | Endpoint | Input or effect |
 | --- | --- |
 | `GET /api/health` | Non-cacheable process liveness; does not probe MongoDB |
+| `GET /api/ready` | 200 when Mongoose reports connected; 503 otherwise |
 | `POST /api/auth/register` | JSON with `username`, `email`, `password`; creates an account and sets the token cookie |
 | `POST /api/auth/login` | JSON with `email`, `password`; verifies credentials and sets the token cookie |
 | `POST /api/auth/logout` | Clears the browser's token cookie; it does not revoke a previously issued JWT |
 
 Run `npm test` for HTTP and model checks using synthetic data and database
 stubs. These tests do not require a running MongoDB server.
+
+## Smoke-check the service
+
+After starting it locally, run:
+
+```sh
+curl -i http://localhost:3000/api/health
+curl -i http://localhost:3000/api/ready
+curl -i -X POST http://localhost:3000/api/ready
+```
+
+Both GET responses use `Cache-Control: no-store`; the POST should return 405.
+Readiness reports the connection state observed by Mongoose, not an active
+database round-trip. Use liveness for process restarts and readiness when
+deciding whether to route traffic to the app.
