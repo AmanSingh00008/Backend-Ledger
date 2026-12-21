@@ -1,10 +1,17 @@
 const express = require("express");
 const cookieParser = require("cookie-parser");
+const mongoose = require("mongoose");
 
 const authRouter = require("./routes/auth.routes.js");
 const app = express();
 app.get("/api/health", (_req, res) => {
   res.set("Cache-Control", "no-store").json({ status: "ok" });
+});
+app.get("/api/ready", (_req, res) => {
+  const connected = mongoose.connection.readyState === 1;
+  res.set("Cache-Control", "no-store")
+    .status(connected ? 200 : 503)
+    .json({ status: connected ? "ready" : "not_ready" });
 });
 app.use(express.json());
 app.use(cookieParser());
