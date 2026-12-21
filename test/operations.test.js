@@ -45,3 +45,13 @@ test("unsupported JSON body encoding is reported as a JSON 415", async (t) => {
   assert.equal(response.status, 415);
   assert.deepEqual(await response.json(), { message: "Unsupported request body encoding or charset" });
 });
+
+test("invalid compressed body responds as JSON without exposing parser internals", async (t) => {
+  const response = await call(t, "/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json", "content-encoding": "gzip" },
+    body: "not valid gzip",
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { message: "Request could not be processed" });
+});

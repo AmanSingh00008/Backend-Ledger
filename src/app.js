@@ -36,7 +36,11 @@ app.use((error, _req, res, next) => {
   if (error.type === "encoding.unsupported" || error.type === "charset.unsupported") {
     return res.status(415).json({ message: "Unsupported request body encoding or charset" });
   }
-  return next(error);
+  const status = error.status;
+  if (Number.isInteger(status) && status >= 400 && status < 500) {
+    return res.status(status).json({ message: "Request could not be processed" });
+  }
+  return res.status(500).json({ message: "Internal server error" });
 });
 
 module.exports = app;
