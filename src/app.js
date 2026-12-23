@@ -5,6 +5,7 @@ const mongoose = require("mongoose");
 const authRouter = require("./routes/auth.routes.js");
 const { requestId } = require("./utils/requestId");
 const { apiHeaders } = require("./utils/apiHeaders");
+const { describeHttpError } = require("./utils/httpError");
 const app = express();
 app.disable("x-powered-by");
 app.use(apiHeaders);
@@ -32,21 +33,11 @@ app.use((_req, res) => {
 
 app.use((error, _req, res, next) => {
   if (res.headersSent) return next(error);
-  if (error.type === "entity.parse.failed") {
-    return res.status(400).json({ message: "Request body is not valid JSON" });
+  const { status, message } = describeHttpError(error);
+  if (status === 500) {
+    console.error(JSON.stringify({ event: "request_failed", requestId: _req.requestId }));
   }
-  if (error.type === "entity.too.large") {
-    return res.status(413).json({ message: "Request body is too large" });
-  }
-  if (error.type === "encoding.unsupported" || error.type === "charset.unsupported") {
-    return res.status(415).json({ message: "Unsupported request body encoding or charset" });
-  }
-  const status = error.status;
-  if (Number.isInteger(status) && status >= 400 && status < 500) {
-    return res.status(status).json({ message: "Request could not be processed" });
-  }
-  console.error(JSON.stringify({ event: "request_failed", requestId: _req.requestId }));
-  return res.status(500).json({ message: "Internal server error" });
+  return res.status(status).json({ message });
 });
 
 module.exports = app;
