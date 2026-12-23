@@ -45,3 +45,6 @@ Both GET responses use `Cache-Control: no-store`; the POST should return 405.
 Readiness reports the connection state observed by Mongoose, not an active
 database round-trip. Use liveness for process restarts and readiness when
 deciding whether to route traffic to the app.
+
+Every response includes a generated `X-Request-Id`. For unexpected 500 errors,
+the server logs that ID without logging the request body or credentials.

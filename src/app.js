@@ -3,7 +3,9 @@ const cookieParser = require("cookie-parser");
 const mongoose = require("mongoose");
 
 const authRouter = require("./routes/auth.routes.js");
+const { requestId } = require("./utils/requestId");
 const app = express();
+app.use(requestId);
 app.get("/api/health", (_req, res) => {
   res.set("Cache-Control", "no-store").json({ status: "ok" });
 });
@@ -40,6 +42,7 @@ app.use((error, _req, res, next) => {
   if (Number.isInteger(status) && status >= 400 && status < 500) {
     return res.status(status).json({ message: "Request could not be processed" });
   }
+  console.error(JSON.stringify({ event: "request_failed", requestId: _req.requestId }));
   return res.status(500).json({ message: "Internal server error" });
 });
 
