@@ -3,6 +3,7 @@ const cookieParser = require("cookie-parser");
 const mongoose = require("mongoose");
 
 const authRouter = require("./routes/auth.routes.js");
+const { createResponseTiming } = require("./utils/responseTiming");
 const { requestId } = require("./utils/requestId");
 const { apiHeaders } = require("./utils/apiHeaders");
 const { describeHttpError } = require("./utils/httpError");
@@ -10,6 +11,7 @@ const app = express();
 app.disable("x-powered-by");
 app.use(apiHeaders);
 app.use(requestId);
+app.use(createResponseTiming());
 app.get("/api/health", (_req, res) => {
   res.set("Cache-Control", "no-store").json({ status: "ok" });
 });
