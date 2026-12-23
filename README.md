@@ -51,3 +51,5 @@ the server logs that ID without logging the request body or credentials.
 
 On SIGINT or SIGTERM, the process stops accepting requests, closes remaining
 HTTP connections after ten seconds if needed, and disconnects from MongoDB.
+
+HTTP receive timeouts are explicit: 15 seconds for headers, 120 seconds for the complete request, and 5 seconds of idle keep-alive time. These are transport receive limits, not application execution deadlines.
