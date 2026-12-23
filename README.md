@@ -17,7 +17,8 @@ npm start
 Before starting, set `MONGO_URI` to a development database and replace the
 example `JWT_SECRET` with a long random value. Keep `.env` out of version
 control. The development server defaults to port 3000 and listens only after
-MongoDB connects.
+MongoDB connects. Startup waits up to 8 seconds for server selection by default;
+set `MONGO_CONNECT_TIMEOUT_MS` (1000–60000) for slower development networks.
 
 | Endpoint | Input or effect |
 | --- | --- |

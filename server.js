@@ -3,13 +3,15 @@ const connectDB = require("./src/config/db");
 const app = require("./src/app");
 const mongoose = require("mongoose");
 const { listen } = require("./src/utils/listen");
+const { databaseOptions } = require("./src/config/dbOptions");
 const { readStartupConfig } = require("./src/config/startup");
 
 async function start() {
   const { uri, port } = readStartupConfig();
 
+  const options = databaseOptions();
   try {
-    await connectDB(uri);
+    await connectDB(uri, options);
   } catch {
     throw new Error("Could not connect to MongoDB");
   }
