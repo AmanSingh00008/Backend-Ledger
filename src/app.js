@@ -4,7 +4,10 @@ const mongoose = require("mongoose");
 
 const authRouter = require("./routes/auth.routes.js");
 const { requestId } = require("./utils/requestId");
+const { apiHeaders } = require("./utils/apiHeaders");
 const app = express();
+app.disable("x-powered-by");
+app.use(apiHeaders);
 app.use(requestId);
 app.get("/api/health", (_req, res) => {
   res.set("Cache-Control", "no-store").json({ status: "ok" });
