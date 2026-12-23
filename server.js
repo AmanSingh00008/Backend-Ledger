@@ -2,6 +2,7 @@ require("dotenv").config({ quiet: true });
 const connectDB = require("./src/config/db");
 const app = require("./src/app");
 const mongoose = require("mongoose");
+const { installShutdown } = require("./src/utils/shutdown");
 const { listen } = require("./src/utils/listen");
 const { databaseOptions } = require("./src/config/dbOptions");
 const { readStartupConfig } = require("./src/config/startup");
@@ -17,7 +18,8 @@ async function start() {
   }
 
   try {
-    await listen(app, port);
+    const server = await listen(app, port);
+    installShutdown(server, () => mongoose.disconnect());
   } catch {
     throw new Error(`Could not listen on port ${port}`);
   }

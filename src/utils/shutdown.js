@@ -1,0 +1,29 @@
+// Stop accepting new requests, allow active requests to finish, then disconnect.
+function installShutdown(server, disconnect, options = {}) {
+  const { timeoutMs = 10000, signals = process, onFailure = () => { process.exitCode = 1; } } = options;
+  let pending;
+  function shutdown() {
+    if (pending) return pending;
+    pending = (async () => {
+      const timer = setTimeout(() => {
+        server.closeAllConnections?.();
+      }, timeoutMs);
+      timer.unref?.();
+      try {
+        await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+      } catch (error) {
+        onFailure(error);
+      } finally {
+        clearTimeout(timer);
+        try { await disconnect(); } catch (error) { onFailure(error); }
+        signals.off("SIGINT", shutdown);
+        signals.off("SIGTERM", shutdown);
+      }
+    })();
+    return pending;
+  }
+  signals.on("SIGINT", shutdown);
+  signals.on("SIGTERM", shutdown);
+  return shutdown;
+}
+module.exports = { installShutdown };

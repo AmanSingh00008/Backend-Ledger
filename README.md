@@ -48,3 +48,6 @@ deciding whether to route traffic to the app.
 
 Every response includes a generated `X-Request-Id`. For unexpected 500 errors,
 the server logs that ID without logging the request body or credentials.
+
+On SIGINT or SIGTERM, the process stops accepting requests, closes remaining
+HTTP connections after ten seconds if needed, and disconnects from MongoDB.
