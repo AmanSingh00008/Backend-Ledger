@@ -1,6 +1,8 @@
 require("dotenv").config({ quiet: true });
 const connectDB = require("./src/config/db");
 const app = require("./src/app");
+const mongoose = require("mongoose");
+const { listen } = require("./src/utils/listen");
 const { readStartupConfig } = require("./src/config/startup");
 
 async function start() {
@@ -12,12 +14,16 @@ async function start() {
     throw new Error("Could not connect to MongoDB");
   }
 
-  app.listen(port, () => {
-    console.log(`Server is running on port ${port}`);
-  });
+  try {
+    await listen(app, port);
+  } catch {
+    throw new Error(`Could not listen on port ${port}`);
+  }
+  console.log(`Server is running on port ${port}`);
 }
 
-start().catch((error) => {
+start().catch(async (error) => {
   console.error(error.message);
   process.exitCode = 1;
+  await mongoose.disconnect().catch(() => {});
 });
