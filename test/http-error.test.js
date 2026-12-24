@@ -19,3 +19,9 @@ test("malformed and server errors cannot expose raw messages", () => {
     assert.deepEqual(describeHttpError(error), { status: 500, message: "Internal server error" });
   }
 });
+
+test("statusCode-only client errors preserve status without leaking details", () => {
+  assert.deepEqual(describeHttpError({ statusCode: 429, message: "private details" }), { status: 429, message: "Request could not be processed" });
+  assert.equal(describeHttpError({ statusCode: 503 }).status, 500);
+  assert.equal(describeHttpError({ status: 422, statusCode: 429 }).status, 422);
+});

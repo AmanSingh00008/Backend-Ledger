@@ -11,7 +11,8 @@ const parserErrors = new Map([
 function describeHttpError(error) {
   const parser = parserErrors.get(error?.type);
   if (parser) return { status: parser[0], message: parser[1] };
-  const status = error?.status;
+  // Some middleware sets statusCode instead of status.
+  const status = error?.status ?? error?.statusCode;
   if (Number.isInteger(status) && status >= 400 && status < 500) {
     return { status, message: "Request could not be processed" };
   }
