@@ -10,7 +10,12 @@ function installShutdown(server, disconnect, options = {}) {
       }, timeoutMs);
       timer.unref?.();
       try {
-        await new Promise((resolve, reject) => server.close(error => error && error.code !== "ERR_SERVER_NOT_RUNNING" ? reject(error) : resolve()));
+        await new Promise((resolve, reject) => {
+          server.close(error => error && error.code !== "ERR_SERVER_NOT_RUNNING" ? reject(error) : resolve());
+          // On runtimes that do not drain idle keep-alive sockets automatically,
+          // close them after stopping acceptance; active responses still drain.
+          server.closeIdleConnections?.();
+        });
       } catch (error) {
         onFailure(error);
       } finally {

@@ -36,3 +36,15 @@ test("shutdown of an already closed HTTP server still disconnects without a fals
   assert.deepEqual(failures, []);
   assert.equal(signals.listenerCount("SIGINT"), 0);
 });
+
+test("shutdown closes idle connections only after listener close begins", async () => {
+  const events = [];
+  let finish;
+  const server = { close(cb) { events.push("close"); finish = cb; }, closeIdleConnections() { events.push("idle"); } };
+  const shutdown = installShutdown(server, async () => { events.push("disconnect"); }, { signals: new EventEmitter() });
+  const pending = shutdown();
+  assert.deepEqual(events, ["close", "idle"]);
+  finish();
+  await pending;
+  assert.deepEqual(events, ["close", "idle", "disconnect"]);
+});
