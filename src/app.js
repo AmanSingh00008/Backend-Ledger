@@ -1,3 +1,4 @@
+const { logRequestFailure } = require("./utils/requestFailure");
 const express = require("express");
 const cookieParser = require("cookie-parser");
 const mongoose = require("mongoose");
@@ -38,7 +39,7 @@ app.use((error, _req, res, next) => {
   if (res.headersSent) return next(error);
   const { status, message } = describeHttpError(error);
   if (status === 500) {
-    console.error(JSON.stringify({ event: "request_failed", requestId: _req.requestId }));
+    logRequestFailure(_req.requestId);
   }
   return res.status(status).json({ message });
 });
