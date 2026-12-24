@@ -15,6 +15,7 @@ test("readiness returns a non-cacheable 503 when MongoDB is disconnected", async
   const response = await call(t, "/api/ready");
   assert.equal(response.status, 503);
   assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(response.headers.get("retry-after"), "5");
   assert.deepEqual(await response.json(), { status: "not_ready" });
 });
 
@@ -23,6 +24,7 @@ test("readiness returns 200 when the MongoDB connection is established", async (
   t.after(() => { delete mongoose.connection.readyState; });
   const response = await call(t, "/api/ready");
   assert.equal(response.status, 200);
+  assert.equal(response.headers.get("retry-after"), null);
   assert.deepEqual(await response.json(), { status: "ready" });
 });
 

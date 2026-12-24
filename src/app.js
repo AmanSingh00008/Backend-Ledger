@@ -17,6 +17,7 @@ app.get("/api/health", (_req, res) => {
 });
 app.get("/api/ready", (_req, res) => {
   const connected = mongoose.connection.readyState === 1;
+  if (!connected) res.set("Retry-After", "5");
   res.set("Cache-Control", "no-store")
     .status(connected ? 200 : 503)
     .json({ status: connected ? "ready" : "not_ready" });
