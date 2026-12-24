@@ -28,3 +28,12 @@ test("premature closure logs a distinct event even for fast requests", () => {
   res.emit("close"); res.emit("finish");
   assert.deepEqual(logs, [{ event: "request_aborted", requestId: "test-id", durationMs: 0 }]);
 });
+
+test("a broken diagnostic sink cannot crash a finished response", () => {
+  const res = new EventEmitter();
+  res.statusCode = 200;
+  createResponseTiming({ now: (() => { let t = 0; return () => (t += 2000); })(), log: () => { throw new Error("sink failure"); } })({ requestId: "id" }, res, () => {});
+  assert.doesNotThrow(() => res.emit("finish"));
+  assert.equal(res.listenerCount("close"), 0);
+  assert.equal(res.listenerCount("finish"), 0);
+});

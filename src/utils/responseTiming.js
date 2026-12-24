@@ -11,12 +11,12 @@ function createResponseTiming({ now = () => performance.now(), log = console.war
       const durationMs = Math.max(0, Math.round(now() - start));
       if (!aborted && durationMs < slowMs) return;
       // Never include URLs, headers, cookies or request bodies.
-      log(JSON.stringify({
+      try { log(JSON.stringify({
         event: aborted ? "request_aborted" : "request_slow",
         requestId: req.requestId,
         durationMs,
         ...(aborted ? {} : { status: res.statusCode }),
-      }));
+      })); } catch { /* Diagnostic sink failures must not interrupt request completion. */ }
     }
     function onFinish() { complete(false); }
     function onClose() { complete(!res.writableFinished); }
