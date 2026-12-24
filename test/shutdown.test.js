@@ -24,3 +24,15 @@ test("shutdown reports failures and still attempts to disconnect", async () => {
   await close();
   assert.deepEqual(failures, ["close failed", "database failed"]);
 });
+
+test("shutdown of an already closed HTTP server still disconnects without a false failure", async () => {
+  const server = http.createServer();
+  const failures = [];
+  let calls = 0;
+  const signals = new EventEmitter();
+  const close = installShutdown(server, async () => { calls++; }, { signals, onFailure: error => failures.push(error.code) });
+  await close();
+  assert.equal(calls, 1);
+  assert.deepEqual(failures, []);
+  assert.equal(signals.listenerCount("SIGINT"), 0);
+});

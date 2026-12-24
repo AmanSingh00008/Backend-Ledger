@@ -10,7 +10,7 @@ function installShutdown(server, disconnect, options = {}) {
       }, timeoutMs);
       timer.unref?.();
       try {
-        await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+        await new Promise((resolve, reject) => server.close(error => error && error.code !== "ERR_SERVER_NOT_RUNNING" ? reject(error) : resolve()));
       } catch (error) {
         onFailure(error);
       } finally {
