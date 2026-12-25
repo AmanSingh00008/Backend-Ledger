@@ -2,11 +2,14 @@
 function installShutdown(server, disconnect, options = {}) {
   const { timeoutMs = 10000, signals = process, onFailure = () => { process.exitCode = 1; } } = options;
   let pending;
+  function reportFailure(error) {
+    try { onFailure(error); } catch { process.exitCode = 1; }
+  }
   function shutdown() {
     if (pending) return pending;
     pending = (async () => {
       const timer = setTimeout(() => {
-        server.closeAllConnections?.();
+        try { server.closeAllConnections?.(); } catch (error) { reportFailure(error); }
       }, timeoutMs);
       timer.unref?.();
       try {
@@ -14,13 +17,14 @@ function installShutdown(server, disconnect, options = {}) {
           server.close(error => error && error.code !== "ERR_SERVER_NOT_RUNNING" ? reject(error) : resolve());
           // On runtimes that do not drain idle keep-alive sockets automatically,
           // close them after stopping acceptance; active responses still drain.
-          server.closeIdleConnections?.();
+          // If idle cleanup fails, keep waiting for the actual close callback.
+          try { server.closeIdleConnections?.(); } catch (error) { reportFailure(error); }
         });
       } catch (error) {
-        onFailure(error);
+        reportFailure(error);
       } finally {
         clearTimeout(timer);
-        try { await disconnect(); } catch (error) { onFailure(error); }
+        try { await disconnect(); } catch (error) { reportFailure(error); }
         signals.off("SIGINT", shutdown);
         signals.off("SIGTERM", shutdown);
       }

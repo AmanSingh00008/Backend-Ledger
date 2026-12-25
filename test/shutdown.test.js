@@ -48,3 +48,71 @@ test("shutdown closes idle connections only after listener close begins", async 
   await pending;
   assert.deepEqual(events, ["close", "idle", "disconnect"]);
 });
+
+
+test("idle cleanup failure does not disconnect before active requests drain", async () => {
+  let finish;
+  const failures = [];
+  let disconnected = false;
+  const signals = new EventEmitter();
+  const server = {
+    close(callback) { finish = callback; },
+    closeIdleConnections() { throw new Error("idle cleanup failed"); },
+  };
+  const shutdown = installShutdown(server, async () => { disconnected = true; }, {
+    signals, onFailure: error => failures.push(error.message),
+  });
+  const pending = shutdown();
+  await Promise.resolve();
+  assert.equal(disconnected, false);
+  assert.deepEqual(failures, ["idle cleanup failed"]);
+  finish();
+  await pending;
+  assert.equal(disconnected, true);
+  assert.equal(signals.listenerCount("SIGTERM"), 0);
+});
+test("diagnostic failure cannot prevent cleanup or reject a signal handler", async t => {
+  const previousExit = process.exitCode;
+  t.after(() => { process.exitCode = previousExit; });
+  const signals = new EventEmitter();
+  let disconnects = 0;
+  const shutdown = installShutdown({ close(cb) { cb(new Error("close failed")); } }, async () => {
+    disconnects++;
+    throw new Error("disconnect failed");
+  }, { signals, onFailure() { throw new Error("diagnostic unavailable"); } });
+  await shutdown();
+  assert.equal(disconnects, 1);
+  assert.equal(process.exitCode, 1);
+  assert.equal(signals.listenerCount("SIGINT"), 0);
+  assert.equal(signals.listenerCount("SIGTERM"), 0);
+});
+
+
+test("grace expiry terminates an unfinished HTTP response before disconnecting", async t => {
+  const received = new EventEmitter();
+  const server = http.createServer((_req, _res) => received.emit("request")).listen(0, "127.0.0.1");
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  await once(server, "listening");
+  const ready = once(received, "request");
+  const request = http.get(`http://127.0.0.1:${server.address().port}`);
+  const rejected = new Promise(resolve => request.once("close", resolve));
+  request.on("error", () => {});
+  await ready;
+  let disconnected = false;
+  const shutdown = installShutdown(server, async () => { disconnected = true; }, {
+    signals: new EventEmitter(), timeoutMs: 30,
+  });
+  // Keep this test from hanging if a regression prevents the grace timeout.
+  let watchdogFired = false;
+  const deadline = setTimeout(() => {
+    watchdogFired = true;
+    server.closeAllConnections();
+  }, 1000);
+  t.after(() => clearTimeout(deadline));
+  await shutdown();
+  await rejected;
+  clearTimeout(deadline);
+  assert.equal(watchdogFired, false);
+  assert.equal(disconnected, true);
+  assert.equal(server.listening, false);
+});
