@@ -8,20 +8,19 @@ const { createResponseTiming } = require("./utils/responseTiming");
 const { requestId } = require("./utils/requestId");
 const { apiHeaders } = require("./utils/apiHeaders");
 const { describeHttpError } = require("./utils/httpError");
+const { sendProbeJson } = require("./utils/probeResponse");
 const app = express();
 app.disable("x-powered-by");
 app.use(apiHeaders);
 app.use(requestId);
 app.use(createResponseTiming());
 app.get("/api/health", (_req, res) => {
-  res.set("Cache-Control", "no-store").json({ status: "ok" });
+  sendProbeJson(res, 200, { status: "ok" });
 });
 app.get("/api/ready", (_req, res) => {
   const connected = mongoose.connection.readyState === 1;
   if (!connected) res.set("Retry-After", "5");
-  res.set("Cache-Control", "no-store")
-    .status(connected ? 200 : 503)
-    .json({ status: connected ? "ready" : "not_ready" });
+  sendProbeJson(res, connected ? 200 : 503, { status: connected ? "ready" : "not_ready" });
 });
 app.all(["/api/health", "/api/ready"], (_req, res) => {
   res.set({ Allow: "GET, HEAD", "Cache-Control": "no-store" })
