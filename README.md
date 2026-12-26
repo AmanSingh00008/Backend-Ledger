@@ -46,7 +46,7 @@ Readiness reports the connection state observed by Mongoose, not an active
 database round-trip. Use liveness for process restarts and readiness when
 deciding whether to route traffic to the app.
 
-Every response includes a generated `X-Request-Id`. For unexpected 500 errors,
+Responses handled by Express include a generated `X-Request-Id`. For unexpected 500 errors,
 the server logs that ID without logging the request body or credentials.
 
 On SIGINT or SIGTERM, the process stops accepting requests, closes remaining
@@ -55,3 +55,8 @@ HTTP connections after ten seconds if needed, and disconnects from MongoDB.
 HTTP receive timeouts are explicit: 15 seconds for headers, 120 seconds for the complete request, and 5 seconds of idle keep-alive time. Node checks incomplete connections every second so receive deadlines are enforced on a shorter sweep than its default 30 seconds. These are transport receive limits, not application execution deadlines.
 
 The API logs requests taking at least one second and premature response closes as structured events with request ID and duration. Logs omit URLs, headers, cookies, and request bodies.
+
+Requests rejected by the HTTP server before they reach Express (for example,
+partial headers that time out) cannot receive an application request ID or
+produce an application timing event. The HTTP regression suite also exercises
+correlation of completed and interrupted responses over real sockets.
