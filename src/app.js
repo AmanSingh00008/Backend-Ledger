@@ -1,4 +1,4 @@
-const { logRequestFailure } = require("./utils/requestFailure");
+const { logRequestFailure, closeFailedResponse } = require("./utils/requestFailure");
 const express = require("express");
 const cookieParser = require("cookie-parser");
 const mongoose = require("mongoose");
@@ -35,7 +35,7 @@ app.use((_req, res) => {
 });
 
 app.use((error, _req, res, next) => {
-  if (res.headersSent) return next(error);
+  if (res.headersSent) return closeFailedResponse(_req, res);
   const { status, message } = describeHttpError(error);
   if (status === 500) {
     logRequestFailure(_req.requestId);
